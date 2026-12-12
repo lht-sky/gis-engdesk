@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Engineering Desk GIS</title>
+<meta name="description" content="Kontrol Progress Engineering PT Global Inti Sinergi">
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Eng Desk GIS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* =========================================================
+   SATU-SATUNYA YANG PERLU DIISI:
+   tempel link web app Apps Script (yang berakhiran /exec)
+   ========================================================= */
+const EXEC_URL = 'https://script.google.com/macros/s/AKfycbzjTtw2lINaI0qVqQhBBo9zBaRdpws6VrhHMw5g-SFJ3OtfYR7SQx14z_-9aRqRLkScFw/exec';
+</script>
+<style>
+:root{--bg:#0a2540;--bg2:#0f3157;--line:#24496f;--ink:#fff;--mute:#a9c1da;--sky:#8fd3ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+#landing{min-height:100%;display:grid;place-items:center;padding:24px}
+.card{width:min(440px,100%);text-align:center;display:grid;gap:14px}
+.logo{width:120px;margin:0 auto;background:#fff;border-radius:18px;padding:10px 12px}
+h1{margin:0;font-size:30px;font-weight:400;line-height:1.1}
+.co{font-weight:700;letter-spacing:.02em;margin:0}
+.mute{color:var(--mute);font-size:14px;margin:0}
+.btn{min-height:48px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;padding:0 18px;width:100%}
+.b1{background:var(--sky);color:#0a2540}.b2{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.ios{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;font-size:14px}
+#app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg)}
+#app iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+#splash{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:2;text-align:center;padding:24px}
+#splash .logo{width:96px}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--sky);border-radius:50%;margin:16px auto;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+#direct{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(15,49,87,.75);color:var(--mute);font-size:16px;cursor:pointer;opacity:.5}
+#direct:hover,#direct:focus-visible{opacity:1}
+</style>
+</head>
+<body>
+
+<section id="landing" hidden>
+  <div class="card">
+    <img class="logo" src="icon-192.png" alt="Logo PT Global Inti Sinergi">
+    <p class="co">PT GLOBAL INTI SINERGI</p>
+    <h1>Engineering Desk</h1>
+    <p class="mute">Kontrol Progress Engineering: penawaran, PO, PIC engineer, dan monitor TV.</p>
+    <button class="btn b1" id="btnInstall" hidden>Pasang Aplikasi Engineering Desk</button>
+    <div class="ios" id="iosHelp" hidden>
+      <b>Pasang di iPhone/iPad:</b> buka halaman ini di <b>Safari</b>, ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih <b>Tambah ke Layar Utama</b>.
+    </div>
+    <p class="mute" id="installNote">Muncul di layar HP dan laptop seperti aplikasi, tanpa instal dari Play Store.</p>
+    <button class="btn b2" id="btnOpen">Buka Engineering Desk</button>
+    <button class="btn b2" id="btnMon">Buka Monitor TV</button>
+  </div>
+</section>
+
+<section id="app" hidden>
+  <div id="splash">
+    <div>
+      <img class="logo" src="icon-192.png" alt="Logo PT Global Inti Sinergi">
+      <div class="spin" aria-hidden="true"></div>
+      <p class="mute">Memuat Engineering Desk…</p>
+      <p class="mute" id="slow" hidden>Lama atau tidak muncul? <button class="btn b2" id="btnDirect2" style="margin-top:10px">Buka Langsung</button></p>
+    </div>
+  </div>
+  <iframe id="frame" title="Engineering Desk" allow="fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <button id="direct" title="Buka langsung (bila tampilan tidak muncul)" aria-label="Buka langsung">↗</button>
+</section>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const q = new URLSearchParams(location.search);
+const monitor = q.get('view') === 'monitor';
+const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true;
+const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const store = {get:k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const ok = /^https:\/\/script\.google\.com\/.+\/exec$/.test(EXEC_URL);
+const target = () => EXEC_URL + (monitor ? '?view=monitor' : '');
+
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+/* Mode tampil: "frame" (di dalam aplikasi) atau "langsung" (pindah ke halaman Google).
+   iPhone/iPad memakai mode langsung karena Safari memblokir login Google di dalam frame. */
+function direct(){ store.set('engdesk_mode', 'langsung'); location.replace(target()); }
+function openApp(){
+  if (!ok) { alertBox(); return; }
+  if (iOS || store.get('engdesk_mode') === 'langsung') { location.replace(target()); return; }
+  $('#landing').hidden = true; $('#app').hidden = false;
+  const f = $('#frame');
+  f.addEventListener('load', () => { $('#splash').hidden = true; }, {once: true});
+  setTimeout(() => { $('#slow').hidden = false; }, 8000);
+  f.src = target();
+}
+function alertBox(){
+  $('#landing').hidden = false; $('#app').hidden = true;
+  $('#installNote').textContent = 'Link aplikasi belum diisi. Admin perlu mengisi EXEC_URL di file index.html.';
+}
+
+/* Tombol pasang (Android/PC Chrome & Edge) */
+let tunda = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); tunda = e; $('#btnInstall').hidden = false; });
+$('#btnInstall').addEventListener('click', async () => {
+  if (!tunda) return; tunda.prompt(); await tunda.userChoice; tunda = null; $('#btnInstall').hidden = true;
+});
+addEventListener('appinstalled', () => { $('#btnInstall').hidden = true; $('#installNote').textContent = 'Terpasang. Buka dari ikon Eng Desk GIS di layar.'; });
+if (iOS && !standalone) $('#iosHelp').hidden = false;
+
+$('#btnOpen').addEventListener('click', () => { history.replaceState(null, '', './'); openApp(); });
+$('#btnMon').addEventListener('click', () => { location.href = './?view=monitor'; });
+$('#direct').addEventListener('click', direct);
+$('#btnDirect2').addEventListener('click', direct);
+
+/* Dibuka dari ikon aplikasi atau link monitor: langsung masuk. Dibuka biasa di browser: tampilkan halaman pasang. */
+if (standalone || monitor || q.get('source') === 'pwa') openApp(); else $('#landing').hidden = false;
+}
+</script>
+</body>
+</html>
